@@ -1,0 +1,21 @@
+from flask import Flask, jsonify
+from flask_cors import CORS
+from app.config import Config
+
+
+def create_app(port=5001):
+    app = Flask(__name__)
+    app.config.from_object(Config)
+    app.config["SERVER_PORT"] = port
+    app.config["SERVER_LABEL"] = "server-" + str(port)
+    CORS(app)
+
+    from app.health.routes import health_bp
+    app.register_blueprint(health_bp)
+
+    @app.route("/")
+    def index():
+        return jsonify({"message": "Exam platform running",
+                        "server": app.config["SERVER_LABEL"]})
+
+    return app
