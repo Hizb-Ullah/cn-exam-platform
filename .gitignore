@@ -5,3 +5,4 @@ __pycache__/
 logs/*.log
 .vscode/
 logs/*.pid
+nginx/upstream.conf
