@@ -12,8 +12,10 @@ def create_app(port=5001):
 
     from app.health.routes import health_bp
     from app.auth.routes import auth_bp
+    from app.exams.routes import exams_bp
     app.register_blueprint(health_bp)
     app.register_blueprint(auth_bp)
+    app.register_blueprint(exams_bp)
 
     @app.route("/")
     def index():
