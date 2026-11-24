@@ -1,6 +1,7 @@
 from flask import Blueprint, request, jsonify, session, current_app
 from app.db import get_connection
 from app.auth.utils import role_required
+from app.results.service import calculate_result
 
 student_bp = Blueprint("student", __name__, url_prefix="/api/student")
 
@@ -134,9 +135,11 @@ def submit_attempt(attempt_id):
         conn.commit()
         if cur.rowcount == 0:
             return jsonify({"error": "This exam is already submitted"}), 409
+        calculate_result(conn, attempt_id)
         return jsonify({"message": "Exam submitted", "attempt_id": attempt_id,
                         "answers_saved": len(saved_answers(cur, attempt_id)),
                         "served_by": served_by()})
     finally:
         cur.close()
         conn.close()
+
