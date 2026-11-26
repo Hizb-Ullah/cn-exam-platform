@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block title %}Exam{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 id="exam-title" class="mb-0">Loading exam...</h4>
+  <span class="badge bg-dark fs-6" id="timer">--:--</span>
+</div>
+<div id="msg" class="d-none"></div>
+<a id="back" href="/student" class="btn btn-secondary mb-3 d-none">Back to dashboard</a>
+<div id="save-status" class="alert alert-secondary py-2 d-none"></div>
+<div id="questions"></div>
+<button id="submit-btn" class="btn btn-success btn-lg d-none">Submit Exam</button>
+{% endblock %}
+{% block scripts %}
+<script>
+const EXAM_ID = {{ exam_id }};
+let attemptId = null;
+let secondsLeft = 0;
+let finished = false;
+const pending = {};
+let saving = false;
+
+function setStatus(text, type) {
+  const box = document.getElementById("save-status");
+  box.className = "alert alert-" + type + " py-2";
+  box.textContent = text;
+}
+
+async function flush() {
+  if (saving || finished || attemptId === null) { return; }
+  const ids = Object.keys(pending);
+  if (ids.length === 0) { return; }
+  saving = true;
+  for (const qid of ids) {
+    const option = pending[qid];
+    const res = await api("PUT", "/api/student/attempts/" + attemptId + "/answers",
+                          { question_id: parseInt(qid), selected_option: option });
+    if (res.ok) {
+      if (pending[qid] === option) { delete pending[qid]; }
+      setStatus("Answer saved to the database (" + res.data.served_by + ")", "success");
+    } else if (res.status === 0 || res.status >= 500) {
+      setStatus("Connection problem - your answers are kept and will be saved automatically...", "warning");
+      break;
+    } else {
+      setStatus(res.data.error || "Could not save answer", "danger");
+      delete pending[qid];
+    }
+  }
+  saving = false;
+}
+
+function onAnswer(questionId, option) {
+  pending[questionId] = option;
+  setStatus("Saving...", "secondary");
+  flush();
+}
+
+function render(exam, questions, answers) {
+  document.getElementById("exam-title").textContent = exam.title;
+  const holder = document.getElementById("questions");
+  questions.forEach(function (q, index) {
+    const card = document.createElement("div");
+    card.className = "card shadow-sm mb-3";
+    const body = document.createElement("div");
+    body.className = "card-body";
+    const title = document.createElement("h6");
+    title.textContent = "Q" + (index + 1) + ". " + q.question_text + " (" + q.marks + " mark" + (q.marks > 1 ? "s" : "") + ")";
+    body.appendChild(title);
+    ["A", "B", "C", "D"].forEach(function (letter) {
+      const wrap = document.createElement("div");
+      wrap.className = "form-check";
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.className = "form-check-input";
+      input.name = "q" + q.id;
+      input.id = "q" + q.id + letter;
+      input.checked = (answers[String(q.id)] === letter);
+      input.addEventListener("change", function () { onAnswer(q.id, letter); });
+      const label = document.createElement("label");
+      label.className = "form-check-label";
+      label.htmlFor = input.id;
+      label.textContent = letter + ". " + q["option_" + letter.toLowerCase()];
+      wrap.appendChild(input);
+      wrap.appendChild(label);
+      body.appendChild(wrap);
+    });
+    card.appendChild(body);
+    holder.appendChild(card);
+  });
+  document.getElementById("submit-btn").classList.remove("d-none");
+  document.getElementById("save-status").classList.remove("d-none");
+  setStatus("Your answers are saved automatically", "secondary");
+}
+
+function showTimer() {
+  const m = Math.floor(Math.max(secondsLeft, 0) / 60);
+  const s = Math.max(secondsLeft, 0) % 60;
+  document.getElementById("timer").textContent =
+    String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+}
+
+async function submitExam(auto) {
+  if (finished) { return; }
+  if (!auto && !confirm("Submit the exam? You cannot change answers afterwards.")) { return; }
+  await flush();
+  if (Object.keys(pending).length > 0 && !auto) {
+    setStatus("Some answers are not saved yet. Please try again in a moment.", "warning");
+    return;
+  }
+  const res = await api("POST", "/api/student/attempts/" + attemptId + "/submit");
+  if (res.ok || res.status === 409) {
+    finished = true;
+    window.location = "/student";
+  } else {
+    setStatus(res.data.error || "Submit failed, please try again", "danger");
+  }
+}
+
+async function syncTime() {
+  const res = await api("GET", "/api/student/attempts/" + attemptId);
+  if (res.ok) {
+    secondsLeft = res.data.seconds_left;
+    if (res.data.status === "submitted") { finished = true; window.location = "/student"; }
+  }
+}
+
+async function init() {
+  const me = await api("GET", "/api/auth/me");
+  if (!me.ok || me.data.user.role !== "student") { window.location = "/login"; return; }
+
+  const start = await api("POST", "/api/student/exams/" + EXAM_ID + "/start");
+  if (!start.ok) {
+    showMessage("msg", start.data.error || "Cannot start this exam", "danger");
+    document.getElementById("back").classList.remove("d-none");
+    document.getElementById("exam-title").textContent = "Exam";
+    return;
+  }
+  attemptId = start.data.attempt_id;
+  secondsLeft = start.data.seconds_left;
+
+  const q = await api("GET", "/api/exams/" + EXAM_ID + "/questions");
+  if (!q.ok) {
+    showMessage("msg", q.data.error || "Could not load questions", "danger");
+    document.getElementById("back").classList.remove("d-none");
+    return;
+  }
+  render(q.data.exam, q.data.questions, start.data.answers);
+  showTimer();
+
+  setInterval(function () {
+    secondsLeft = secondsLeft - 1;
+    showTimer();
+    if (secondsLeft <= 0) { submitExam(true); }
+  }, 1000);
+  setInterval(flush, 3000);
+  setInterval(syncTime, 30000);
+}
+
+document.getElementById("submit-btn").addEventListener("click", function () { submitExam(false); });
+init();
+</script>
+{% endblock %}

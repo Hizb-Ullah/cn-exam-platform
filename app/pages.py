@@ -20,7 +20,12 @@ def register_page():
 
 @pages_bp.route("/student")
 def student_page():
-    return render_template("placeholder.html")
+    return render_template("student.html")
+
+
+@pages_bp.route("/exam/<int:exam_id>")
+def exam_page(exam_id):
+    return render_template("exam.html", exam_id=exam_id)
 
 
 @pages_bp.route("/teacher")
