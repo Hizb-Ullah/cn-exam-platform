@@ -41,6 +41,9 @@ def start_exam(exam_id):
             return jsonify({"error": "Exam not found"}), 404
         if not exam["is_active"]:
             return jsonify({"error": "This exam is not available"}), 403
+        cur.execute("SELECT COUNT(*) AS n FROM questions WHERE exam_id = %s", (exam_id,))
+        if cur.fetchone()["n"] == 0:
+            return jsonify({"error": "This exam has no questions yet"}), 409
 
         cur.execute("INSERT IGNORE INTO attempts (exam_id, student_id) VALUES (%s, %s)",
                     (exam_id, session["user_id"]))
@@ -142,4 +145,5 @@ def submit_attempt(attempt_id):
     finally:
         cur.close()
         conn.close()
+
 
