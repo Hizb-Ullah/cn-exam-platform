@@ -1,0 +1,28 @@
+2026-11-23 16:29:09  Health monitor started. Checking [5001, 5002, 5003] every 3s
+2026-11-23 16:29:10  server-5001 is UP
+2026-11-23 16:29:10  server-5002 is UP
+2026-11-23 16:29:10  server-5003 is UP
+2026-11-23 16:29:10  Nginx reloaded with the new server list
+2026-11-23 16:56:01  Health monitor stopped
+2026-11-23 16:56:44  Health monitor started. Checking [5001, 5002, 5003] every 3s
+2026-11-23 16:56:45  server-5001 is UP
+2026-11-23 16:56:45  server-5002 is UP
+2026-11-23 16:56:45  server-5003 is UP
+2026-11-23 16:56:45  Nginx reloaded with the new server list
+2026-11-23 16:57:29  server-5002 FAILED -> removed from Nginx pool
+2026-11-23 16:57:29  Nginx reloaded with the new server list
+2026-11-23 16:58:39  server-5002 RECOVERED -> added back to Nginx pool
+2026-11-23 16:58:39  Nginx reloaded with the new server list
+2026-11-23 16:59:42  Health monitor stopped
+2026-11-27 17:44:25  Health monitor started. Checking [5001, 5002, 5003] every 3s
+2026-11-27 17:44:26  server-5001 is UP
+2026-11-27 17:44:26  server-5002 is UP
+2026-11-27 17:44:26  server-5003 is UP
+2026-11-27 17:44:26  Nginx reloaded with the new server list
+2026-11-27 17:45:49  Health monitor stopped
+2026-11-28 12:56:59  Health monitor started. Checking [5001, 5002, 5003] every 3s
+2026-11-28 12:56:59  server-5001 is UP
+2026-11-28 12:56:59  server-5002 is UP
+2026-11-28 12:56:59  server-5003 is UP
+2026-11-28 12:56:59  Nginx reloaded with the new server list
+2026-11-28 13:01:56  Health monitor stopped
