@@ -1,3 +1,13 @@
+$upstream = "D:\cn_lab_project\nginx\upstream.conf"
+if (-not (Test-Path $upstream)) {
+    Set-Content -Path $upstream -Encoding ascii -Value @(
+        "upstream exam_servers {",
+        "    server 127.0.0.1:5001 max_fails=1 fail_timeout=5s;",
+        "    server 127.0.0.1:5002 max_fails=1 fail_timeout=5s;",
+        "    server 127.0.0.1:5003 max_fails=1 fail_timeout=5s;",
+        "}")
+    Write-Host "Created default nginx\upstream.conf"
+}
 $nginx = "D:\nginx-1.28.0\nginx.exe"
 $conf  = "D:\cn_lab_project\nginx\exam.conf"
 $prefix = "D:\nginx-1.28.0"
@@ -13,3 +23,4 @@ if (Get-NetTCPConnection -LocalPort 8080 -State Listen -ErrorAction SilentlyCont
 } else {
     Write-Host "Nginx failed to start. Check D:\nginx-1.28.0\logs\error.log"
 }
+
