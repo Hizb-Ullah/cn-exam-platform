@@ -30,4 +30,4 @@ def exam_page(exam_id):
 
 @pages_bp.route("/teacher")
 def teacher_page():
-    return render_template("placeholder.html")
+    return render_template("teacher.html")
