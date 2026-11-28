@@ -26,3 +26,12 @@
 2026-11-28 12:56:59  server-5003 is UP
 2026-11-28 12:56:59  Nginx reloaded with the new server list
 2026-11-28 13:01:56  Health monitor stopped
+2026-11-28 13:04:57  Health monitor started. Checking [5001, 5002, 5003] every 3s
+2026-11-28 13:04:57  server-5001 is UP
+2026-11-28 13:04:57  server-5002 is UP
+2026-11-28 13:04:57  server-5003 is UP
+2026-11-28 13:04:57  Nginx reloaded with the new server list
+2026-11-28 13:05:26  server-5002 FAILED -> removed from Nginx pool
+2026-11-28 13:05:27  Nginx reloaded with the new server list
+2026-11-28 13:06:25  server-5002 RECOVERED -> added back to Nginx pool
+2026-11-28 13:06:25  Nginx reloaded with the new server list
