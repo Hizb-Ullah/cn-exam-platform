@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 id="welcome" class="mb-0">Loading...</h4>
+  <button id="logout" class="btn btn-outline-danger btn-sm">Logout</button>
+</div>
+<div id="msg" class="d-none"></div>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-header">Available Exams</div>
+  <div class="table-responsive">
+    <table class="table mb-0">
+      <thead><tr><th>Title</th><th>Duration</th><th>Questions</th><th></th></tr></thead>
+      <tbody id="exam-rows"><tr><td colspan="4">Loading...</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card shadow-sm">
+  <div class="card-header">My Results</div>
+  <div class="table-responsive">
+    <table class="table mb-0">
+      <thead><tr><th>Exam</th><th>Score</th><th>Percentage</th><th>Submitted</th></tr></thead>
+      <tbody id="result-rows"><tr><td colspan="4">Loading...</td></tr></tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function cell(text) {
+  const td = document.createElement("td");
+  td.textContent = text;
+  return td;
+}
+
+async function loadExams() {
+  const res = await api("GET", "/api/exams");
+  const body = document.getElementById("exam-rows");
+  body.innerHTML = "";
+  if (!res.ok || res.data.exams.length === 0) {
+    body.innerHTML = '<tr><td colspan="4">No exams available</td></tr>';
+    return;
+  }
+  res.data.exams.forEach(function (e) {
+    const tr = document.createElement("tr");
+    tr.appendChild(cell(e.title));
+    tr.appendChild(cell(e.duration_minutes + " min"));
+    tr.appendChild(cell(e.question_count));
+    const td = document.createElement("td");
+    const a = document.createElement("a");
+    a.href = "/exam/" + e.id;
+    a.className = "btn btn-primary btn-sm";
+    a.textContent = "Start / Resume";
+    td.appendChild(a);
+    tr.appendChild(td);
+    body.appendChild(tr);
+  });
+}
+
+async function loadResults() {
+  const res = await api("GET", "/api/results/my");
+  const body = document.getElementById("result-rows");
+  body.innerHTML = "";
+  if (!res.ok || res.data.results.length === 0) {
+    body.innerHTML = '<tr><td colspan="4">No results yet</td></tr>';
+    return;
+  }
+  res.data.results.forEach(function (r) {
+    const tr = document.createElement("tr");
+    tr.appendChild(cell(r.title));
+    tr.appendChild(cell(r.score + " / " + r.total_marks));
+    tr.appendChild(cell(r.percentage + "%"));
+    tr.appendChild(cell(r.submitted_at));
+    body.appendChild(tr);
+  });
+}
+
+(async function () {
+  const me = await api("GET", "/api/auth/me");
+  if (!me.ok || me.data.user.role !== "student") { window.location = "/login"; return; }
+  document.getElementById("welcome").textContent = "Welcome, " + me.data.user.full_name;
+  loadExams();
+  loadResults();
+})();
+
+document.getElementById("logout").addEventListener("click", async function () {
+  await api("POST", "/api/auth/logout");
+  window.location = "/login";
+});
+</script>
+{% endblock %}

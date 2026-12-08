@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}Teacher Dashboard{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 id="welcome" class="mb-0">Loading...</h4>
+  <button id="logout" class="btn btn-outline-danger btn-sm">Logout</button>
+</div>
+<div id="msg" class="d-none"></div>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-header">Create Exam</div>
+  <div class="card-body">
+    <form id="exam-form" class="row g-2">
+      <div class="col-md-4"><input id="e-title" class="form-control" placeholder="Title" required></div>
+      <div class="col-md-5"><input id="e-desc" class="form-control" placeholder="Description (optional)"></div>
+      <div class="col-md-2"><input id="e-dur" type="number" min="1" max="300" class="form-control" placeholder="Minutes" required></div>
+      <div class="col-md-1"><button class="btn btn-primary w-100" type="submit">Add</button></div>
+    </form>
+  </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-header">Exams</div>
+  <div class="table-responsive">
+    <table class="table mb-0 align-middle">
+      <thead><tr><th>ID</th><th>Title</th><th>Minutes</th><th>Questions</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody id="exam-rows"><tr><td colspan="6">Loading...</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<div id="question-panel" class="card shadow-sm mb-4 d-none">
+  <div class="card-header" id="question-title">Add Question</div>
+  <div class="card-body">
+    <form id="question-form" class="row g-2">
+      <div class="col-12"><input id="q-text" class="form-control" placeholder="Question text" required></div>
+      <div class="col-md-3"><input id="q-a" class="form-control" placeholder="Option A" required></div>
+      <div class="col-md-3"><input id="q-b" class="form-control" placeholder="Option B" required></div>
+      <div class="col-md-3"><input id="q-c" class="form-control" placeholder="Option C" required></div>
+      <div class="col-md-3"><input id="q-d" class="form-control" placeholder="Option D" required></div>
+      <div class="col-md-3">
+        <select id="q-correct" class="form-select">
+          <option value="A">Correct: A</option><option value="B">Correct: B</option>
+          <option value="C">Correct: C</option><option value="D">Correct: D</option>
+        </select>
+      </div>
+      <div class="col-md-3"><input id="q-marks" type="number" min="1" value="1" class="form-control" required></div>
+      <div class="col-md-3"><button class="btn btn-success w-100" type="submit">Add Question</button></div>
+    </form>
+  </div>
+</div>
+
+<div id="result-panel" class="card shadow-sm mb-4 d-none">
+  <div class="card-header" id="result-title">Results</div>
+  <div class="card-body">
+    <p id="result-summary" class="mb-2"></p>
+    <div class="table-responsive">
+      <table class="table mb-0">
+        <thead><tr><th>Student</th><th>Email</th><th>Status</th><th>Score</th><th>Percentage</th><th>Submitted</th></tr></thead>
+        <tbody id="result-rows"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let currentExam = null;
+
+function cell(text) {
+  const td = document.createElement("td");
+  td.textContent = (text === null || text === undefined) ? "-" : text;
+  return td;
+}
+
+function button(label, cls, handler) {
+  const b = document.createElement("button");
+  b.className = "btn btn-sm me-1 " + cls;
+  b.textContent = label;
+  b.addEventListener("click", handler);
+  return b;
+}
+
+async function loadExams() {
+  const res = await api("GET", "/api/exams");
+  const body = document.getElementById("exam-rows");
+  body.innerHTML = "";
+  if (!res.ok || res.data.exams.length === 0) {
+    body.innerHTML = '<tr><td colspan="6">No exams yet</td></tr>';
+    return;
+  }
+  res.data.exams.forEach(function (e) {
+    const tr = document.createElement("tr");
+    tr.appendChild(cell(e.id));
+    tr.appendChild(cell(e.title));
+    tr.appendChild(cell(e.duration_minutes));
+    tr.appendChild(cell(e.question_count));
+    const status = cell(e.is_active ? "Active" : "Inactive");
+    status.className = e.is_active ? "text-success fw-bold" : "text-muted";
+    tr.appendChild(status);
+    const actions = document.createElement("td");
+    actions.appendChild(button("Add question", "btn-outline-primary", function () { selectExam(e); }));
+    actions.appendChild(button("Results", "btn-outline-dark", function () { showResults(e); }));
+    actions.appendChild(button(e.is_active ? "Deactivate" : "Activate",
+      e.is_active ? "btn-outline-danger" : "btn-outline-success",
+      function () { toggleExam(e); }));
+    tr.appendChild(actions);
+    body.appendChild(tr);
+  });
+}
+
+function selectExam(e) {
+  currentExam = e;
+  document.getElementById("question-title").textContent = "Add Question to: " + e.title;
+  document.getElementById("question-panel").classList.remove("d-none");
+}
+
+async function toggleExam(e) {
+  const res = await api("PATCH", "/api/exams/" + e.id + "/status", { is_active: !e.is_active });
+  if (res.ok) { loadExams(); }
+  else { showMessage("msg", res.data.error || "Could not update status", "danger"); }
+}
+
+async function showResults(e) {
+  const res = await api("GET", "/api/results/exam/" + e.id);
+  if (!res.ok) { showMessage("msg", res.data.error || "Could not load results", "danger"); return; }
+  document.getElementById("result-title").textContent = "Results: " + e.title;
+  const s = res.data.summary;
+  document.getElementById("result-summary").textContent =
+    "Attempts: " + s.total_attempts + " | Marked: " + s.marked +
+    " | Average: " + (s.average_percentage === null ? "-" : s.average_percentage + "%");
+  const body = document.getElementById("result-rows");
+  body.innerHTML = "";
+  res.data.submissions.forEach(function (r) {
+    const tr = document.createElement("tr");
+    tr.appendChild(cell(r.full_name));
+    tr.appendChild(cell(r.email));
+    tr.appendChild(cell(r.status));
+    tr.appendChild(cell(r.score === null ? "-" : r.score + " / " + r.total_marks));
+    tr.appendChild(cell(r.percentage === null ? "-" : r.percentage + "%"));
+    tr.appendChild(cell(r.submitted_at));
+    body.appendChild(tr);
+  });
+  document.getElementById("result-panel").classList.remove("d-none");
+}
+
+document.getElementById("exam-form").addEventListener("submit", async function (ev) {
+  ev.preventDefault();
+  const res = await api("POST", "/api/exams", {
+    title: document.getElementById("e-title").value,
+    description: document.getElementById("e-desc").value,
+    duration_minutes: parseInt(document.getElementById("e-dur").value)
+  });
+  if (res.ok) {
+    showMessage("msg", "Exam created (ID " + res.data.exam_id + "). Add questions, then activate it.", "success");
+    document.getElementById("exam-form").reset();
+    loadExams();
+  } else {
+    showMessage("msg", res.data.error || "Could not create exam", "danger");
+  }
+});
+
+document.getElementById("question-form").addEventListener("submit", async function (ev) {
+  ev.preventDefault();
+  if (!currentExam) { return; }
+  const res = await api("POST", "/api/exams/" + currentExam.id + "/questions", {
+    question_text: document.getElementById("q-text").value,
+    option_a: document.getElementById("q-a").value,
+    option_b: document.getElementById("q-b").value,
+    option_c: document.getElementById("q-c").value,
+    option_d: document.getElementById("q-d").value,
+    correct_option: document.getElementById("q-correct").value,
+    marks: parseInt(document.getElementById("q-marks").value)
+  });
+  if (res.ok) {
+    showMessage("msg", "Question added to " + currentExam.title, "success");
+    document.getElementById("question-form").reset();
+    document.getElementById("q-marks").value = 1;
+    loadExams();
+  } else {
+    showMessage("msg", res.data.error || "Could not add question", "danger");
+  }
+});
+
+document.getElementById("logout").addEventListener("click", async function () {
+  await api("POST", "/api/auth/logout");
+  window.location = "/login";
+});
+
+(async function () {
+  const me = await api("GET", "/api/auth/me");
+  if (!me.ok || me.data.user.role !== "teacher") { window.location = "/login"; return; }
+  document.getElementById("welcome").textContent = "Teacher: " + me.data.user.full_name;
+  loadExams();
+})();
+</script>
+{% endblock %}
+
